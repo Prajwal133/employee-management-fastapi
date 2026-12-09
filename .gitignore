@@ -1,0 +1,39 @@
+# Secrets
+.env
+.env.*
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# VS Code and IDE settings
+.vscode/
+.idea/
+
+# Test and cache files
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+
+# VS *ode and IDE files
+.vscode/
+.idea/
+*# Operating system files
+.DS_Store*Thumbs.db

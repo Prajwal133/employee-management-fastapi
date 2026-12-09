@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Employee Management System</title>
+
+    <!-- FastAPI serves this file through /static -->
+    <link
+        rel="stylesheet"
+        href="/static/style.css"
+    >
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="main-header">
+        <div>
+            <h1>Employee Management System</h1>
+            <p>FastAPI, SQLAlchemy, SQLite and JavaScript</p>
+        </div>
+
+        <div id="api-status" class="api-status checking">
+            Checking API...
+        </div>
+    </header>
+
+
+    <!-- Navigation -->
+    <nav class="navigation">
+        <button onclick="showSection('dashboard-section')">
+            Dashboard
+        </button>
+
+        <button onclick="showSection('create-section')">
+            Create
+        </button>
+
+        <button onclick="showSection('search-section')">
+            Search and Filter
+        </button>
+
+        <button onclick="showSection('update-section')">
+            Update
+        </button>
+
+        <button onclick="showSection('bulk-section')">
+            Bulk Operations
+        </button>
+    </nav>
+
+
+    <main class="container">
+
+        <!-- Notification -->
+        <div id="notification" class="notification"></div>
+
+
+        <!-- ================================================= -->
+        <!-- DASHBOARD -->
+        <!-- ================================================= -->
+
+        <section id="dashboard-section" class="page-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Employee Dashboard</h2>
+                    <p>View employees and organization statistics.</p>
+                </div>
+
+                <button onclick="refreshDashboard()">
+                    Refresh Dashboard
+                </button>
+            </div>
+
+
+            <!-- Statistics cards -->
+            <div class="statistics-grid">
+
+                <article class="stat-card">
+                    <span>Total Employees</span>
+                    <strong id="total-employees">0</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Minimum Salary</span>
+                    <strong id="minimum-salary">₹0</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Maximum Salary</span>
+                    <strong id="maximum-salary">₹0</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Average Salary</span>
+                    <strong id="average-salary">₹0</strong>
+                </article>
+
+            </div>
+
+
+            <!-- Pagination controls -->
+            <div class="card">
+                <div class="section-heading">
+                    <h3>All Employees</h3>
+
+                    <div class="inline-form">
+                        <div>
+                            <label for="skip">Skip</label>
+                            <input
+                                id="skip"
+                                type="number"
+                                value="0"
+                                min="0"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="limit">Limit</label>
+                            <input
+                                id="limit"
+                                type="number"
+                                value="100"
+                                min="1"
+                                max="100"
+                            >
+                        </div>
+
+                        <button onclick="getAllEmployees()">
+                            Load Employees
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Age</th>
+                                <th>Designation</th>
+                                <th>Salary</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="employee-table-body">
+                            <tr>
+                                <td colspan="6">
+                                    Loading employees...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================================================= -->
+        <!-- CREATE EMPLOYEE -->
+        <!-- ================================================= -->
+
+        <section
+            id="create-section"
+            class="page-section hidden"
+        >
+            <div class="section-heading">
+                <div>
+                    <h2>Create Employee</h2>
+                    <p>Add one employee to the database.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <form id="create-form">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="create-name">
+                                Employee Name
+                            </label>
+
+                            <input
+                                id="create-name"
+                                type="text"
+                                placeholder="Example: Prajwal Sawant"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="create-age">Age</label>
+
+                            <input
+                                id="create-age"
+                                type="number"
+                                min="18"
+                                max="100"
+                                placeholder="Example: 24"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="create-designation">
+                                Designation
+                            </label>
+
+                            <input
+                                id="create-designation"
+                                type="text"
+                                placeholder="Example: Software Engineer"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="create-salary">
+                                Annual Salary
+                            </label>
+
+                            <input
+                                id="create-salary"
+                                type="number"
+                                min="1"
+                                step="0.01"
+                                placeholder="Example: 650000"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+                    <button type="submit">
+                        Create Employee
+                    </button>
+
+                    <button
+                        type="reset"
+                        class="secondary-button"
+                    >
+                        Reset
+                    </button>
+
+                </form>
+            </div>
+        </section>
+
+
+        <!-- ================================================= -->
+        <!-- SEARCH AND FILTER -->
+        <!-- ================================================= -->
+
+        <section
+            id="search-section"
+            class="page-section hidden"
+        >
+            <div class="section-heading">
+                <div>
+                    <h2>Search and Filter</h2>
+                    <p>
+                        Search by ID or name and filter by designation
+                        or salary.
+                    </p>
+                </div>
+            </div>
+
+
+            <div class="form-cards">
+
+                <!-- Get by ID -->
+                <div class="card">
+                    <h3>Get Employee by ID</h3>
+
+                    <div class="inline-form">
+                        <input
+                            id="search-id"
+                            type="number"
+                            min="1"
+                            placeholder="Employee ID"
+                        >
+
+                        <button onclick="getEmployeeById()">
+                            Find Employee
+                        </button>
+                    </div>
+                </div>
+
+
+                <!-- Search by name -->
+                <div class="card">
+                    <h3>Search by Name</h3>
+
+                    <div class="inline-form">
+                        <input
+                            id="search-name"
+                            type="text"
+                            placeholder="Full or partial name"
+                        >
+
+                        <button onclick="searchEmployeesByName()">
+                            Search
+                        </button>
+                    </div>
+                </div>
+
+
+                <!-- Filter by designation -->
+                <div class="card">
+                    <h3>Filter by Designation</h3>
+
+                    <div class="inline-form">
+                        <input
+                            id="search-designation"
+                            type="text"
+                            placeholder="Example: QA Engineer"
+                        >
+
+                        <button onclick="filterByDesignation()">
+                            Filter
+                        </button>
+                    </div>
+                </div>
+
+
+                <!-- Filter by salary -->
+                <div class="card">
+                    <h3>Filter by Salary Range</h3>
+
+                    <div class="inline-form">
+                        <input
+                            id="minimum-salary-input"
+                            type="number"
+                            min="0"
+                            placeholder="Minimum salary"
+                        >
+
+                        <input
+                            id="maximum-salary-input"
+                            type="number"
+                            min="1"
+                            placeholder="Maximum salary"
+                        >
+
+                        <button onclick="filterBySalary()">
+                            Filter
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- Search result table -->
+            <div class="card">
+                <h3>Search Results</h3>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Age</th>
+                                <th>Designation</th>
+                                <th>Salary</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="search-table-body">
+                            <tr>
+                                <td colspan="6">
+                                    Perform a search to see results.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================================================= -->
+        <!-- UPDATE EMPLOYEE -->
+        <!-- ================================================= -->
+
+        <section
+            id="update-section"
+            class="page-section hidden"
+        >
+            <div class="section-heading">
+                <div>
+                    <h2>Update Employee</h2>
+                    <p>
+                        Use PUT for complete replacement or PATCH for
+                        selected fields.
+                    </p>
+                </div>
+            </div>
+
+
+            <!-- PUT -->
+            <div class="card">
+                <h3>Complete Employee Update using PUT</h3>
+
+                <form id="put-form">
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="put-id">Employee ID</label>
+
+                            <input
+                                id="put-id"
+                                type="number"
+                                min="1"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="put-name">Name</label>
+
+                            <input
+                                id="put-name"
+                                type="text"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="put-age">Age</label>
+
+                            <input
+                                id="put-age"
+                                type="number"
+                                min="18"
+                                max="100"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="put-designation">
+                                Designation
+                            </label>
+
+                            <input
+                                id="put-designation"
+                                type="text"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="put-salary">Salary</label>
+
+                            <input
+                                id="put-salary"
+                                type="number"
+                                min="1"
+                                step="0.01"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+                    <button type="submit">
+                        Replace Employee
+                    </button>
+                </form>
+            </div>
+
+
+            <!-- PATCH -->
+            <div class="card">
+                <h3>Partial Employee Update using PATCH</h3>
+
+                <p class="help-text">
+                    Enter the employee ID and only the fields you want
+                    to change.
+                </p>
+
+                <form id="patch-form">
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="patch-id">Employee ID</label>
+
+                            <input
+                                id="patch-id"
+                                type="number"
+                                min="1"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patch-name">New Name</label>
+
+                            <input
+                                id="patch-name"
+                                type="text"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patch-age">New Age</label>
+
+                            <input
+                                id="patch-age"
+                                type="number"
+                                min="18"
+                                max="100"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patch-designation">
+                                New Designation
+                            </label>
+
+                            <input
+                                id="patch-designation"
+                                type="text"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patch-salary">
+                                New Salary
+                            </label>
+
+                            <input
+                                id="patch-salary"
+                                type="number"
+                                min="1"
+                                step="0.01"
+                            >
+                        </div>
+
+                    </div>
+
+                    <button type="submit">
+                        Update Selected Fields
+                    </button>
+                </form>
+            </div>
+
+
+            <!-- Salary only -->
+            <div class="card">
+                <h3>Update Salary Only</h3>
+
+                <div class="inline-form">
+                    <input
+                        id="salary-employee-id"
+                        type="number"
+                        min="1"
+                        placeholder="Employee ID"
+                    >
+
+                    <input
+                        id="salary-value"
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        placeholder="New salary"
+                    >
+
+                    <button onclick="updateSalary()">
+                        Update Salary
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- Designation only -->
+            <div class="card">
+                <h3>Update Designation Only</h3>
+
+                <div class="inline-form">
+                    <input
+                        id="designation-employee-id"
+                        type="number"
+                        min="1"
+                        placeholder="Employee ID"
+                    >
+
+                    <input
+                        id="designation-value"
+                        type="text"
+                        placeholder="New designation"
+                    >
+
+                    <button onclick="updateDesignation()">
+                        Update Designation
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================================================= -->
+        <!-- BULK AND DELETE OPERATIONS -->
+        <!-- ================================================= -->
+
+        <section
+            id="bulk-section"
+            class="page-section hidden"
+        >
+            <div class="section-heading">
+                <div>
+                    <h2>Bulk and Delete Operations</h2>
+                    <p>Create multiple records or delete records.</p>
+                </div>
+            </div>
+
+
+            <!-- Bulk create -->
+            <div class="card">
+                <h3>Create Multiple Employees</h3>
+
+                <p class="help-text">
+                    Enter a valid JSON array. Do not include employee
+                    IDs because SQLite generates them.
+                </p>
+
+                <textarea id="bulk-json" rows="18">[
+  {
+    "name": "Amit Patil",
+    "age": 25,
+    "designation": "Software Engineer",
+    "salary": 600000
+  },
+  {
+    "name": "Sneha Sharma",
+    "age": 27,
+    "designation": "QA Engineer",
+    "salary": 550000
+  },
+  {
+    "name": "Rahul Verma",
+    "age": 31,
+    "designation": "Team Lead",
+    "salary": 1100000
+  }
+]</textarea>
+
+                <button onclick="createBulkEmployees()">
+                    Create Multiple Employees
+                </button>
+            </div>
+
+
+            <!-- Delete one -->
+            <div class="card danger-card">
+                <h3>Delete Employee by ID</h3>
+
+                <div class="inline-form">
+                    <input
+                        id="delete-employee-id"
+                        type="number"
+                        min="1"
+                        placeholder="Employee ID"
+                    >
+
+                    <button
+                        class="danger-button"
+                        onclick="deleteEmployeeByInput()"
+                    >
+                        Delete Employee
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- Delete all -->
+            <div class="card danger-card">
+                <h3>Delete All Employees</h3>
+
+                <p class="danger-text">
+                    This operation permanently deletes every employee
+                    from the database.
+                </p>
+
+                <button
+                    class="danger-button"
+                    onclick="deleteAllEmployees()"
+                >
+                    Delete All Employees
+                </button>
+            </div>
+
+        </section>
+
+
+        <!-- API response drawer -->
+        <section class="card response-section">
+            <div class="section-heading">
+                <h3>Latest API Response</h3>
+
+                <button
+                    class="secondary-button"
+                    onclick="clearApiResponse()"
+                >
+                    Clear
+                </button>
+            </div>
+
+            <pre id="api-response">No request sent yet.</pre>
+        </section>
+
+    </main>
+
+
+    <footer>
+        Employee Management System using FastAPI and SQLite
+    </footer>
+
+
+    <!-- FastAPI serves this file through /static -->
+    <script src="/static/script.js"></script>
+
+</body>
+</html>
