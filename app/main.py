@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from . import models
 from .database import Base, engine
 from .routers.employees import router as employee_router
-
+from .routers.chat import router as chat_router
 from .routers.employees import router as employee_router
 
 # Find the main project folder
@@ -63,3 +63,4 @@ def health_check():
         "application": "employee-management"
     }
 app.include_router(employee_router)
+app.include_router(chat_router)

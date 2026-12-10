@@ -98,3 +98,21 @@ class BulkCreateResponse(BaseModel):
 class DeleteAllResponse(BaseModel):
     message: str
     employees_deleted: int
+
+
+# ---------------------------------------------------------
+# CHATBOT SCHEMAS
+# ---------------------------------------------------------
+
+class ChatRequest(BaseModel):
+    prompt: str = Field(
+        min_length=1,
+        max_length=4000,
+        description="Question or prompt entered by the user"
+    )
+
+
+class ChatResponse(BaseModel):
+    success: bool
+    answer: str
+    model: str
