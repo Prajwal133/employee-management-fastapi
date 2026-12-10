@@ -16,8 +16,19 @@ EMPLOYEE_TOOLS_SCHEMA = [
     {
         "type": "function",
         "function": {
-            "name": "create_employee",
-            "description": "Add a new employee record to the database and sync to ChromaDB.",
+            "name": "list_all_employees",
+            "description": "Retrieve all current employee records from the HR database to find numeric IDs by name, age, role, or salary.",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_employee_record",
+            "description": "Add a new employee record to TiDB and sync to ChromaDB.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -33,26 +44,39 @@ EMPLOYEE_TOOLS_SCHEMA = [
     {
         "type": "function",
         "function": {
-            "name": "get_employee",
-            "description": "Fetch details of a specific employee by their numeric ID.",
+            "name": "bulk_create_employee_records",
+            "description": "Add multiple new employee records at once to TiDB and sync to ChromaDB.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "employee_id": {"type": "integer", "description": "Numeric employee ID"},
+                    "employees": {
+                        "type": "array",
+                        "description": "List of employee objects to add",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {"type": "string"},
+                                "age": {"type": "integer"},
+                                "designation": {"type": "string"},
+                                "salary": {"type": "number"},
+                            },
+                            "required": ["name", "age", "designation", "salary"],
+                        },
+                    }
                 },
-                "required": ["employee_id"],
+                "required": ["employees"],
             },
         },
     },
     {
         "type": "function",
         "function": {
-            "name": "update_employee",
-            "description": "Update an existing employee's name, age, designation, or salary by ID.",
+            "name": "update_employee_record",
+            "description": "Update an existing employee record's name, age, designation, or salary using their numeric ID.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "employee_id": {"type": "integer", "description": "Numeric ID of the employee to update"},
+                    "employee_id": {"type": "integer", "description": "Numeric database ID of the employee"},
                     "name": {"type": "string", "description": "Updated name (optional)"},
                     "age": {"type": "integer", "description": "Updated age (optional)"},
                     "designation": {"type": "string", "description": "Updated job role (optional)"},
@@ -65,12 +89,12 @@ EMPLOYEE_TOOLS_SCHEMA = [
     {
         "type": "function",
         "function": {
-            "name": "delete_employee",
-            "description": "Permanently delete an employee record from TiDB and ChromaDB using their ID.",
+            "name": "remove_employee_record",
+            "description": "Remove an employee database record from the HR table using their numeric ID.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "employee_id": {"type": "integer", "description": "Numeric ID of the employee to delete"},
+                    "employee_id": {"type": "integer", "description": "Numeric database ID of the record to remove"},
                 },
                 "required": ["employee_id"],
             },
@@ -92,11 +116,29 @@ def execute_employee_tool(
     Returns a JSON string for the LLM to read.
     """
     try:
-        if tool_name == "create_employee":
+        if tool_name == "list_all_employees":
+            employees = db.query(Employee).order_by(Employee.id).all()
+            records = [
+                {
+                    "id": emp.id,
+                    "name": emp.name,
+                    "age": emp.age,
+                    "designation": emp.designation,
+                    "salary": emp.salary,
+                }
+                for emp in employees
+            ]
+            return json.dumps({
+                "status": "success",
+                "count": len(records),
+                "records": records,
+            })
+
+        if tool_name == "create_employee_record":
             new_emp = Employee(
-                name=arguments["name"].strip(),
+                name=str(arguments["name"]).strip(),
                 age=int(arguments["age"]),
-                designation=arguments["designation"].strip(),
+                designation=str(arguments["designation"]).strip(),
                 salary=float(arguments["salary"]),
             )
             db.add(new_emp)
@@ -111,7 +153,7 @@ def execute_employee_tool(
             return json.dumps({
                 "status": "success",
                 "action": "created",
-                "employee": {
+                "record": {
                     "id": new_emp.id,
                     "name": new_emp.name,
                     "age": new_emp.age,
@@ -120,36 +162,60 @@ def execute_employee_tool(
                 },
             })
 
-        if tool_name == "get_employee":
-            emp_id = int(arguments["employee_id"])
-            emp = db.get(Employee, emp_id)
-            if not emp:
-                return json.dumps({"status": "not_found", "message": f"No employee exists with ID {emp_id}."})
+        if tool_name == "bulk_create_employee_records":
+            items = arguments.get("employees", [])
+            if not items:
+                return json.dumps({"status": "error", "message": "No employee records provided."})
 
-            return json.dumps({
-                "status": "success",
-                "employee": {
+            created = []
+            for item in items:
+                emp = Employee(
+                    name=str(item["name"]).strip(),
+                    age=int(item["age"]),
+                    designation=str(item["designation"]).strip(),
+                    salary=float(item["salary"]),
+                )
+                db.add(emp)
+                created.append(emp)
+
+            db.commit()
+
+            result_list = []
+            for emp in created:
+                db.refresh(emp)
+                try:
+                    sync_employee_to_chroma(emp)
+                except Exception as sync_err:
+                    print(f"Chroma bulk sync warning for ID {emp.id}: {sync_err}")
+
+                result_list.append({
                     "id": emp.id,
                     "name": emp.name,
                     "age": emp.age,
                     "designation": emp.designation,
                     "salary": emp.salary,
-                },
+                })
+
+            return json.dumps({
+                "status": "success",
+                "action": "bulk_created",
+                "count": len(result_list),
+                "records": result_list,
             })
 
-        if tool_name == "update_employee":
+        if tool_name == "update_employee_record":
             emp_id = int(arguments["employee_id"])
             emp = db.get(Employee, emp_id)
             if not emp:
                 return json.dumps({"status": "not_found", "message": f"No employee exists with ID {emp_id}."})
 
-            if "name" in arguments and arguments["name"] is not None:
+            if arguments.get("name") is not None:
                 emp.name = str(arguments["name"]).strip()
-            if "age" in arguments and arguments["age"] is not None:
+            if arguments.get("age") is not None:
                 emp.age = int(arguments["age"])
-            if "designation" in arguments and arguments["designation"] is not None:
+            if arguments.get("designation") is not None:
                 emp.designation = str(arguments["designation"]).strip()
-            if "salary" in arguments and arguments["salary"] is not None:
+            if arguments.get("salary") is not None:
                 emp.salary = float(arguments["salary"])
 
             db.commit()
@@ -163,7 +229,7 @@ def execute_employee_tool(
             return json.dumps({
                 "status": "success",
                 "action": "updated",
-                "employee": {
+                "record": {
                     "id": emp.id,
                     "name": emp.name,
                     "age": emp.age,
@@ -172,25 +238,25 @@ def execute_employee_tool(
                 },
             })
 
-        if tool_name == "delete_employee":
+        if tool_name == "remove_employee_record":
             emp_id = int(arguments["employee_id"])
             emp = db.get(Employee, emp_id)
             if not emp:
                 return json.dumps({"status": "not_found", "message": f"No employee exists with ID {emp_id}."})
 
-            deleted_info = {"id": emp.id, "name": emp.name, "designation": emp.designation}
+            removed_info = {"id": emp.id, "name": emp.name, "designation": emp.designation}
             db.delete(emp)
             db.commit()
 
             try:
                 remove_employee_from_chroma(emp_id)
             except Exception as sync_err:
-                print(f"Chroma sync warning on delete: {sync_err}")
+                print(f"Chroma sync warning on remove: {sync_err}")
 
             return json.dumps({
                 "status": "success",
-                "action": "deleted",
-                "deleted_employee": deleted_info,
+                "action": "removed",
+                "removed_record": removed_info,
             })
 
         return json.dumps({"status": "error", "message": f"Unknown tool: {tool_name}"})

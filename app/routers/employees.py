@@ -225,7 +225,7 @@ def create_multiple_employees(
 
     db.add_all(employees)
     db.commit()
-    for emp in created_employees:
+    for emp in employees_data:
         db.refresh(emp)
     try:
         sync_employee_to_chroma(emp)
