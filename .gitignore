@@ -37,3 +37,4 @@ Thumbs.db
 .idea/
 *# Operating system files
 .DS_Store*Thumbs.db
+chroma_data/

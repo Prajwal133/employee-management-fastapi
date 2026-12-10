@@ -26,6 +26,11 @@ from ..schemas import (
     SalaryUpdate
 )
 
+from ..employee_index_service import (
+    remove_employee_from_chroma,
+    sync_employee_to_chroma,
+)
+
 
 router = APIRouter(
     prefix="/employees",
@@ -46,8 +51,14 @@ def create_employee(
     employee = Employee(**data.model_dump())
 
     db.add(employee)
+    
     db.commit()
     db.refresh(employee)
+
+    try:
+        sync_employee_to_chroma(employee)
+    except Exception as error:
+        print(f"Warning: Chroma sync failed on create for ID {employee.id}: {error}")
 
     return employee
 
@@ -214,6 +225,12 @@ def create_multiple_employees(
 
     db.add_all(employees)
     db.commit()
+    for emp in created_employees:
+        db.refresh(emp)
+    try:
+        sync_employee_to_chroma(emp)
+    except Exception as error:
+        print(f"Warning: Chroma bulk sync failed for ID {emp.id}: {error}")
 
     for employee in employees:
         db.refresh(employee)
@@ -326,6 +343,10 @@ def update_employee(
 
     db.commit()
     db.refresh(employee)
+    try:
+        sync_employee_to_chroma(employee)
+    except Exception as error:
+        print(f"Warning: Chroma sync failed on update for ID {employee.id}: {error}")
 
     return employee
 
@@ -396,6 +417,10 @@ def delete_employee(
 
     db.delete(employee)
     db.commit()
+    try:
+        remove_employee_from_chroma(employee_id)
+    except Exception as error:
+        print(f"Warning: Chroma delete failed for ID {employee_id}: {error}")
 
     return Response(
         status_code=status.HTTP_204_NO_CONTENT
