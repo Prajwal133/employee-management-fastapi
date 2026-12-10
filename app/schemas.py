@@ -108,7 +108,17 @@ class ChatRequest(BaseModel):
     prompt: str = Field(
         min_length=1,
         max_length=4000,
-        description="Question or prompt entered by the user"
+        description=(
+            "Question entered by the user"
+        )
+    )
+
+    use_database: bool = Field(
+        default=True,
+        description=(
+            "Whether read-only employee database "
+            "context should be retrieved"
+        )
     )
 
 
@@ -116,3 +126,5 @@ class ChatResponse(BaseModel):
     success: bool
     answer: str
     model: str
+    grounded: bool
+    retrieval_type: str | None = None
