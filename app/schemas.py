@@ -121,10 +121,14 @@ class ChatRequest(BaseModel):
         )
     )
 
-
 class ChatResponse(BaseModel):
     success: bool
     answer: str
     model: str
-    grounded: bool
+    grounded: bool = False
     retrieval_type: str | None = None
+    selected_agent: str | None = None
+    database_changed: bool = False
+    executed_tools: list[str] = Field(
+        default_factory=list
+    )

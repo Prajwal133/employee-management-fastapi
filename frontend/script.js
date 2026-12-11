@@ -1511,8 +1511,9 @@ function initializeChatbot() {
             setChatLoading(true);
 
             const thinkingMessage =
-                addThinkingMessage( chatUseDatabase.checked);
-
+                    addThinkingMessage(
+                    chatUseDatabase.checked
+                    );
             try {
                 const response =
                     await fetch(
@@ -1527,9 +1528,10 @@ function initializeChatbot() {
 
                             body:
                                 JSON.stringify({
-                                    prompt:prompt,
-                                    use_database:chatUseDatabase.checked
-                                })
+                                   prompt: prompt,
+                                use_database:
+                                chatUseDatabase.checked  
+                            })
                         }
                     );
 
@@ -1571,42 +1573,112 @@ function initializeChatbot() {
                     );
                 }
 
-                addAssistantMessage(
-                    data.answer
-                );
-
-              if (data.grounded) {
-                const retrievalType =
-                data.retrieval_type ||
-                "database";
+            addAssistantMessage(
+            data.answer
+            );
 
 
-                chatStatus.textContent =
-                `Database grounded · ${retrievalType}`;
+            // ---------------------------------------------------------
+            // DISPLAY THE SPECIALIST AGENT
+            // ---------------------------------------------------------
+
+            const selectedAgent =
+            data.selected_agent ||
+            "GENERAL_AGENT";
 
 
-                /*
-                * Refresh employee data after a grounded database
-                * operation. This is especially important after an
-                * agent creates, updates, or deletes an employee.
-                */
-                if (
-                retrievalType === "agent_crud" ||
-                retrievalType === "database_crud" ||
-                retrievalType.includes("crud")
-                ) {
-                await refreshDashboard();
+            if (
+            selectedAgent ===
+            "EMPLOYEE_READ_AGENT"
+            ) {
+            chatStatus.textContent =
+            "Employee Read Agent";
+            } else if (
+            selectedAgent ===
+            "EMPLOYEE_SEMANTIC_AGENT"
+            ) {
+            chatStatus.textContent =
+            "Employee Semantic Agent";
+            } else if (
+            selectedAgent ===
+            "EMPLOYEE_WRITE_AGENT"
+            ) {
+            chatStatus.textContent =
+            "Employee Write Agent";
+            } else {
+            chatStatus.textContent =
+            "General Agent";
+            }
 
 
-                showNotification(
-                "Database operation completed. Dashboard refreshed.",
-                "success"
-                );
-                }
-                } else {
-                chatStatus.textContent =
-                `General answer · ${data.model || "AI"}`;
-                }
+            // ---------------------------------------------------------
+            // REFRESH DASHBOARD AFTER A SUCCESSFUL DATABASE WRITE
+            // ---------------------------------------------------------
+
+            if (data.database_changed === true) {
+            try {
+            await refreshDashboard();
+
+
+            chatStatus.textContent =
+            "Employee Write Agent · Dashboard refreshed";
+
+
+            showNotification(
+            "Database operation completed. Dashboard refreshed.",
+            "success"
+            );
+            } catch (refreshError) {
+            console.error(
+            "Dashboard refresh failed:",
+            refreshError
+            );
+
+
+            chatStatus.textContent =
+            "Employee Write Agent · Refresh failed";
+
+
+            showNotification(
+            "The database operation succeeded, but the dashboard could not refresh.",
+            "error"
+            );
+            }
+            }
+
+
+            // ---------------------------------------------------------
+            // LOG MULTI-AGENT DETAILS FOR DEBUGGING
+            // ---------------------------------------------------------
+
+            console.log(
+            "Selected agent:",
+            selectedAgent
+            );
+
+
+            console.log(
+            "Retrieval type:",
+            data.retrieval_type ||
+            "not provided"
+            );
+
+
+            console.log(
+            "Database changed:",
+            data.database_changed === true
+            );
+
+
+            if (
+            Array.isArray(data.executed_tools) &&
+            data.executed_tools.length > 0
+            ) {
+            console.log(
+            "Executed tools:",
+            data.executed_tools
+            );
+            }
             } catch (error) {
                 if (
                     thinkingMessage.isConnected
@@ -1762,20 +1834,28 @@ function initializeChatbot() {
     }
 
 
-    function setChatLoading(
+        function setChatLoading(
         isLoading
-    ) {
+        ) {
         chatInput.disabled =
-            isLoading;
+        isLoading;
+
 
         chatSendButton.disabled =
-            isLoading;
+        isLoading;
+
+
+        chatUseDatabase.disabled =
+        isLoading;
+
 
         if (isLoading) {
-            chatStatus.textContent =
-                "Generating answer...";
+        chatStatus.textContent =
+        chatUseDatabase.checked
+        ? "Supervisor selecting an employee agent..."
+        : "General Agent generating answer...";
         }
-    }
+        }
 
 
     function scrollChatToBottom() {
