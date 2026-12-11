@@ -1375,6 +1375,16 @@ function initializeChatbot() {
         document.getElementById(
             "chat-status"
         );
+    const chatUseDatabase =
+    document.getElementById(
+    "chat-use-database"
+    );
+
+
+    const chatDatabaseStatus =
+    document.getElementById(
+    "chat-database-status"
+    );
 
     if (
         !chatOpenButton ||
@@ -1384,7 +1394,9 @@ function initializeChatbot() {
         !chatInput ||
         !chatMessages ||
         !chatSendButton ||
-        !chatStatus
+        !chatStatus ||
+        !chatUseDatabase ||
+        !chatDatabaseStatus
     ) {
         console.error(
             "Chatbot elements are missing from index.html."
@@ -1412,7 +1424,36 @@ function initializeChatbot() {
             );
         }
     );
+    chatUseDatabase.addEventListener(
+    "change",
+    function () {
+    if (chatUseDatabase.checked) {
+    chatDatabaseStatus.textContent =
+    "Database mode enabled";
 
+
+    chatDatabaseStatus.classList.add(
+    "active"
+    );
+
+
+    chatStatus.textContent =
+    "Employee database enabled";
+    } else {
+    chatDatabaseStatus.textContent =
+    "General AI mode";
+
+
+    chatDatabaseStatus.classList.remove(
+    "active"
+    );
+
+
+    chatStatus.textContent =
+    "Capgemini Generative Engine";
+    }
+    }
+    );
     const suggestionButtons =
         document.querySelectorAll(
             ".chat-suggestions button"
@@ -1470,7 +1511,7 @@ function initializeChatbot() {
             setChatLoading(true);
 
             const thinkingMessage =
-                addThinkingMessage();
+                addThinkingMessage( chatUseDatabase.checked);
 
             try {
                 const response =
@@ -1486,10 +1527,8 @@ function initializeChatbot() {
 
                             body:
                                 JSON.stringify({
-                                    prompt:
-                                        prompt,
-                                    use_database:
-                                        true
+                                    prompt:prompt,
+                                    use_database:chatUseDatabase.checked
                                 })
                         }
                     );
@@ -1536,12 +1575,37 @@ function initializeChatbot() {
                     data.answer
                 );
 
-               if (data.grounded) {
-                    chatStatus.textContent =
-                        `Database grounded · ${data.model || "AI"}`;
+              if (data.grounded) {
+                const retrievalType =
+                data.retrieval_type ||
+                "database";
+
+
+                chatStatus.textContent =
+                `Database grounded · ${retrievalType}`;
+
+
+                /*
+                * Refresh employee data after a grounded database
+                * operation. This is especially important after an
+                * agent creates, updates, or deletes an employee.
+                */
+                if (
+                retrievalType === "agent_crud" ||
+                retrievalType === "database_crud" ||
+                retrievalType.includes("crud")
+                ) {
+                await refreshDashboard();
+
+
+                showNotification(
+                "Database operation completed. Dashboard refreshed.",
+                "success"
+                );
+                }
                 } else {
-                    chatStatus.textContent =
-                        `General answer · ${data.model || "AI"}`;
+                chatStatus.textContent =
+                `General answer · ${data.model || "AI"}`;
                 }
             } catch (error) {
                 if (
@@ -1645,24 +1709,33 @@ function initializeChatbot() {
     }
 
 
-    function addThinkingMessage() {
+    function addThinkingMessage(
+        useDatabase
+        ) {
         const result =
-            createMessageContainer(
-                "assistant"
-            );
+        createMessageContainer(
+        "assistant"
+        );
+
 
         result.content.classList.add(
-            "chat-thinking"
+        "chat-thinking"
         );
+
 
         result.content.textContent =
-            "Generating answer...";
+        useDatabase
+        ? "Checking the employee database..."
+        : "Generating answer...";
+
 
         chatMessages.appendChild(
-            result.message
+        result.message
         );
 
+
         scrollChatToBottom();
+
 
         return result.message;
     }

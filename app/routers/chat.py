@@ -1,6 +1,5 @@
 import json
-# Add import at top of app/routers/chat.py:
-from ..agent_service import run_employee_agent
+
 
 from fastapi import (
     APIRouter,
@@ -19,7 +18,7 @@ from openai import (
 )
 
 from sqlalchemy.orm import Session
-
+from ..agent_service import run_employee_agent
 from ..database import get_db
 from ..genai_client import (
     MODEL,

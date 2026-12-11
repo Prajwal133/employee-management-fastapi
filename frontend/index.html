@@ -13,7 +13,7 @@
     <!-- FastAPI serves this file through /static -->
     <link
         rel="stylesheet"
-        href="/static/style.css?v=7""
+        href="/static/style.css?v=8""
     >
 </head>
 
@@ -809,6 +809,33 @@
             </div>
         </div>
 
+                <!-- Chatbot database mode -->
+        <div class="chat-database-option">
+
+            <label
+                class="chat-database-label"
+                for="chat-use-database"
+            >
+                <input
+                    id="chat-use-database"
+                    type="checkbox"
+                >
+
+                <span class="chat-database-switch"></span>
+
+                <span class="chat-database-label-text">
+                    Use database
+                </span>
+            </label>
+
+            <span
+                id="chat-database-status"
+                class="chat-database-status"
+            >
+                General AI mode
+            </span>
+
+        </div>
 
         <!-- Chatbot input -->
         <form
@@ -835,7 +862,7 @@
     </aside>
 
     <!-- FastAPI serves this file through /static -->
-    <script src="/static/script.js?v=7"></script>
+    <script src="/static/script.js?v=9"></script>
 
 </body>
 </html>
